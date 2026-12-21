@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS events (
   max_per_user TINYINT UNSIGNED NOT NULL DEFAULT 2,
   is_demo      TINYINT(1)   NOT NULL DEFAULT 0,
   is_active    TINYINT(1)   NOT NULL DEFAULT 1,
+  sale_open    TINYINT(1)   NOT NULL DEFAULT 1,
   poster_key   VARCHAR(255) NULL,
   created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CHECK (stock >= 0)
@@ -52,15 +53,15 @@ CREATE TABLE IF NOT EXISTS orders (
   CONSTRAINT fk_orders_event FOREIGN KEY (event_id) REFERENCES events(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 6 場種子活動（DEMO-UAT06 已更新為「2026 產業科技實務」）
-INSERT INTO events (code, title, event_time, venue, price, stock, max_per_user, is_demo)
+-- 6 場種子活動（DEMO-UAT06 預設 sale_open = 0，需由管理員按「開始搶票」）
+INSERT INTO events (code, title, event_time, venue, price, stock, max_per_user, is_demo, sale_open)
 VALUES
-  ('DEMO-UAT06',    '2026 產業科技實務',       '2026-12-24 14:30', '國立台北教育大學 B505',   0,    4,  1, 1),
-  ('CONCERT-2026',  '年末星光電子音樂節',     '2026-12-31 19:00', '台北南港展覽館 1 館',     2200, 0,  4, 0),
-  ('CLOUD-SUMMIT',  '2027 AWS 架構實戰年會',  '2027-01-18 09:30', '台北國際會議中心 TICC',   1500, 50, 2, 0),
-  ('INDIE-NIGHT',   '冬日獨立樂團不插電之夜', '2027-02-06 20:00', 'Legacy Taipei',           980,  12, 4, 0),
-  ('COMEDY-2027',   '2027 開春脫口秀之夜',    '2027-01-09 19:30', '華山1914 烏梅劇院',       850,  0,  2, 0),
-  ('ART-EXPO-2027', '光影建築當代藝術特展',   '2027-02-20 10:00', '松山文創園區 1 號倉庫',   380,  4, 4, 0)
+  ('DEMO-UAT06',    '2026 產業科技實務',       '2026-12-24 14:30', '國立台北教育大學 B505',   0,    4,  1, 1, 0),
+  ('CONCERT-2026',  '年末星光電子音樂節',     '2026-12-31 19:00', '台北南港展覽館 1 館',     2200, 0,  4, 0, 1),
+  ('CLOUD-SUMMIT',  '2027 AWS 架構實戰年會',  '2027-01-18 09:30', '台北國際會議中心 TICC',   1500, 50, 2, 0, 1),
+  ('INDIE-NIGHT',   '冬日獨立樂團不插電之夜', '2027-02-06 20:00', 'Legacy Taipei',           980,  12, 4, 0, 1),
+  ('COMEDY-2027',   '2027 開春脫口秀之夜',    '2027-01-09 19:30', '華山1914 烏梅劇院',       850,  0,  2, 0, 1),
+  ('ART-EXPO-2027', '光影建築當代藝術特展',   '2027-02-20 10:00', '松山文創園區 1 號倉庫',   380,  4,  4, 0, 1)
 ON DUPLICATE KEY UPDATE
   title = IF(code = 'DEMO-UAT06', VALUES(title), title),
   event_time = IF(code = 'DEMO-UAT06', VALUES(event_time), event_time),

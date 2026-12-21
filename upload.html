@@ -3,86 +3,92 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FlashTicket｜主辦方管理</title>
+  <title>FlashTicket｜海報與搶票開關管理</title>
   <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body data-page="upload">
   <nav id="navbar"></nav>
 
   <main class="container">
-    <div id="mock-hint" class="hint-box hidden"></div>
+    <h2>海報與搶票開關管理</h2>
+
     <div id="flash" class="flash hidden" role="status" aria-live="polite"></div>
+    <div id="mock-hint" class="hint-box hidden"></div>
 
-    <h2>主辦方管理</h2>
-
-    <div id="admin-denied" class="card hidden">
+    <section id="admin-denied" class="card hidden">
       <div class="card-body">
-        <h3>僅限管理員存取</h3>
-        <p class="meta">海報上傳與 Demo 場次重設功能僅開放給 <code>admin</code> 角色。</p>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;">
+        <h3>權限不足</h3>
+        <p class="meta">此頁面僅限管理員（<code>admin</code>）操作。請使用管理員帳號登入後再返回。</p>
+        <div style="margin-top:8px;">
           <a href="login.html?next=upload.html" class="btn">前往登入</a>
-          <a href="index.html" class="btn btn-teal">返回活動場次</a>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div id="admin-panel" class="hidden">
+    <section id="admin-panel" class="hidden" style="display:flex;flex-direction:column;gap:24px;">
       <div class="grid">
-        <section class="card">
+        <div class="card">
           <div class="card-body">
-            <h3>上傳活動海報至私有 S3</h3>
-            <p class="meta" style="margin-bottom:10px;">僅支援 JPG / PNG / WebP（上限 5MB），由 IAM Role 寫入私有 Bucket 並以 Presigned URL 顯示。</p>
+            <h3>上傳活動海報至 S3</h3>
+            <p class="meta">支援 JPG / PNG / WebP（上限 5MB）。上傳後前台將優先顯示最新海報。</p>
             <form id="upload-poster-form">
               <div class="form-group">
                 <label for="poster-event-id">選擇活動場次</label>
-                <select id="poster-event-id" name="event_id" required></select>
+                <select id="poster-event-id" required></select>
               </div>
               <div class="form-group">
-                <label for="poster-file">選擇海報圖片（JPG / PNG / WebP，上限 5MB）</label>
-                <input type="file" id="poster-file" name="poster" accept="image/jpeg,image/png,image/webp" required />
+                <label for="poster-file">選擇海報圖片</label>
+                <input type="file" id="poster-file" accept="image/jpeg,image/png,image/webp" required />
                 <img id="poster-preview" class="poster-preview hidden" alt="海報預覽" />
               </div>
               <button type="submit" class="btn btn-full" id="upload-btn">上傳至 S3</button>
             </form>
           </div>
-        </section>
+        </div>
 
-        <section class="card">
+        <div class="card">
           <div class="card-body">
-            <h3>UAT-06 現場搶票彩排重設</h3>
-            <p class="meta">將標記為 Demo 的場次庫存重設回 <strong>4 張</strong>，方便彩排或正式報告前復原。</p>
-            <div class="form-group" style="margin-top:12px;">
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;">
-                <input type="checkbox" id="clear-demo-orders" style="width:auto;margin-top:3px;" />
-                <span>一併清除 Demo 場次的既有訂單（讓同一組測試帳號可重新搶票）</span>
+            <h3>Demo 場次庫存重設</h3>
+            <p class="meta">現場彩排或測試結束後，可一鍵將 <code>DEMO-UAT06</code> 庫存重設為 4 張。</p>
+            <div class="form-group" style="margin-top:8px;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:400;">
+                <input type="checkbox" id="clear-demo-orders" style="width:auto;" />
+                同時清除該 Demo 場次的測試訂單
               </label>
             </div>
             <div style="margin-top:auto;">
-              <button type="button" class="btn btn-teal btn-full" id="reset-demo-btn">重設 Demo 庫存為 4 張</button>
+              <button type="button" class="btn btn-teal btn-full" id="reset-demo-btn">重設 Demo 庫存</button>
             </div>
           </div>
-        </section>
+        </div>
       </div>
 
-      <h3 style="margin:36px 0 14px;">活動與 S3 海報狀態</h3>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>海報</th>
-              <th>場次代碼</th>
-              <th>活動名稱</th>
-              <th>目前庫存</th>
-              <th>S3 狀態</th>
-            </tr>
-          </thead>
-          <tbody id="admin-events-tbody"></tbody>
-        </table>
+      <div class="card">
+        <div class="card-body">
+          <h3>場次狀態與搶票開關</h3>
+          <p class="meta">按下「開始搶票」後，前台才會開放該場次；尚未開放前會顯示「未開放搶票」並擋下偷搶。</p>
+          <div class="table-wrap" style="margin-top:12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>海報</th>
+                  <th>代碼</th>
+                  <th>活動名稱</th>
+                  <th>庫存</th>
+                  <th>搶票狀態</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="admin-events-tbody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
   </main>
 
   <footer id="node-footer"></footer>
+
   <script src="assets/app.js"></script>
 </body>
 </html>

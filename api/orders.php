@@ -60,9 +60,7 @@ try {
         if ($seatZone === '' || mb_strlen($seatZone, 'UTF-8') > 60) {
             ft_json(['error' => '請選擇座位區域／時段（1～60 字）', 'node' => ft_node()], 400);
         }
-        // 依場次代碼設定驗證題（設為 null 代表該場次只選座位、不用答題）
-        // DEMO-UAT06 保留授課老師「陳鈺方」；其餘 5 場依序對應自訂題目
-        // （若想額外放行「陳鈺方老師」「B505教室」等寫法，直接加進對應 answers 陣列即可）
+
         $eventVerifications = [
             'DEMO-UAT06' => [
                 'answers'     => ['陳鈺方'],
@@ -98,12 +96,15 @@ try {
 
         $pdo = ft_pdo();
 
-        // 在開啟交易與鎖庫存之前先查場次代碼並驗證答案，答錯直接回 HTTP 400 不佔用鎖
-        $metaStmt = $pdo->prepare('SELECT code, is_demo, is_active FROM events WHERE id = :eid LIMIT 1');
+        // 在開啟交易與鎖庫存之前先查場次狀態與驗證答案
+        $metaStmt = $pdo->prepare('SELECT code, is_demo, is_active, sale_open FROM events WHERE id = :eid LIMIT 1');
         $metaStmt->execute([':eid' => $eventId]);
         $evtMeta = $metaStmt->fetch();
         if (!$evtMeta || (int)$evtMeta['is_active'] !== 1) {
             ft_json(['error' => '找不到該活動場次', 'node' => ft_node()], 404);
+        }
+        if ((int)($evtMeta['sale_open'] ?? 1) !== 1) {
+            ft_json(['error' => '此場次尚未開放搶票，請等待管理員開始搶票', 'node' => ft_node()], 409);
         }
 
         $eventCode = (string)$evtMeta['code'];
@@ -136,12 +137,12 @@ try {
 
         $pdo->beginTransaction();
 
-        // 第 1 步：原子條件更新，由 InnoDB 列鎖保證高併發不超賣
         $upd = $pdo->prepare(
             'UPDATE events
                 SET stock = stock - :qty
               WHERE id = :eid
                 AND is_active = 1
+                AND sale_open = 1
                 AND stock >= :qty_chk'
         );
         $upd->execute([
@@ -151,7 +152,7 @@ try {
         ]);
 
         if ($upd->rowCount() !== 1) {
-            $chk = $pdo->prepare('SELECT stock, is_active FROM events WHERE id = :eid LIMIT 1');
+            $chk = $pdo->prepare('SELECT stock, is_active, sale_open FROM events WHERE id = :eid LIMIT 1');
             $chk->execute([':eid' => $eventId]);
             $row = $chk->fetch();
             $pdo->rollBack();
@@ -159,12 +160,14 @@ try {
             if (!$row || (int)$row['is_active'] !== 1) {
                 ft_json(['error' => '找不到該活動場次', 'node' => ft_node()], 404);
             }
+            if ((int)($row['sale_open'] ?? 1) !== 1) {
+                ft_json(['error' => '此場次尚未開放搶票，請等待管理員開始搶票', 'node' => ft_node()], 409);
+            }
             $rem = (int)$row['stock'];
             $msg = $rem === 0 ? '手慢了！該場次已售完（庫存 0）' : "庫存不足，目前僅剩 {$rem} 張";
             ft_json(['error' => $msg, 'remaining_stock' => $rem, 'node' => ft_node()], 409);
         }
 
-        // 第 2 步：在鎖定 events 列狀態下讀取價格與檢查單人限購（加 FOR UPDATE 防快照舊讀）
         $evtStmt = $pdo->prepare(
             'SELECT title, event_time, venue, price, stock, max_per_user
                FROM events WHERE id = :eid LIMIT 1'
@@ -189,7 +192,6 @@ try {
             ], 409);
         }
 
-        // 第 3 步：建立訂單（含座位區域與防黃牛驗證回答）
         $orderNo = 'FT' . gmdate('ymd') . strtoupper(bin2hex(random_bytes(4)));
         $unitPrice = (int)$evt['price'];
         $totalAmount = $unitPrice * $qty;

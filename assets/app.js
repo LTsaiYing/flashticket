@@ -123,8 +123,8 @@
         window.location.protocol === 'file:'));
 
   const PAGE = document.body.dataset.page || 'index';
-  // 升版至 v5，支援訂單修改／取消釋票與 ART-EXPO-2027 庫存 4，避免讀取舊版快取
-  const MOCK_STORAGE_KEY = 'flashticket_mock_state_v5';
+  // 升版至 v6，支援訂單修改／取消釋票、ART-EXPO-2027 庫存 4 與搶票開關 sale_open
+  const MOCK_STORAGE_KEY = 'flashticket_mock_state_v6';
   const ALLOWED_NEXT = ['index.html', 'orders.html', 'upload.html'];
 
   const MOCK_NODES = [
@@ -143,6 +143,7 @@
       stock: 4,
       max_per_user: 1,
       is_demo: 1,
+      sale_open: 0,
       poster_url: null,
     },
     {
@@ -155,6 +156,7 @@
       stock: 0,
       max_per_user: 4,
       is_demo: 0,
+      sale_open: 1,
       poster_url: null,
     },
     {
@@ -167,6 +169,7 @@
       stock: 50,
       max_per_user: 2,
       is_demo: 0,
+      sale_open: 1,
       poster_url: null,
     },
     {
@@ -179,6 +182,7 @@
       stock: 12,
       max_per_user: 4,
       is_demo: 0,
+      sale_open: 1,
       poster_url: null,
     },
     {
@@ -191,6 +195,7 @@
       stock: 0,
       max_per_user: 2,
       is_demo: 0,
+      sale_open: 1,
       poster_url: null,
     },
     {
@@ -203,6 +208,7 @@
       stock: 4,
       max_per_user: 4,
       is_demo: 0,
+      sale_open: 1,
       poster_url: null,
     },
   ];
@@ -263,6 +269,10 @@
       return { url: fallback, source: 'default' };
     }
     return { url: '', source: 'none' };
+  }
+
+  function isSaleOpen(evt) {
+    return evt && evt.sale_open !== undefined ? Number(evt.sale_open) === 1 : true;
   }
 
   function getSeatZones(code) {
@@ -464,6 +474,11 @@
         err.status = 404;
         throw err;
       }
+      if (!isSaleOpen(evt)) {
+        const err = new Error('此場次尚未開放搶票，請等待管理員開始搶票');
+        err.status = 409;
+        throw err;
+      }
 
       const rule = getVerificationRule(evt.code, evt.is_demo);
       let storedAnswer = '';
@@ -637,6 +652,25 @@
         remaining_stock: evt ? evt.stock : 0,
         node,
       };
+    }
+
+    if (path === 'api/admin/toggle-sale.php' && method === 'POST') {
+      if (!db.user || db.user.role !== 'admin') {
+        const err = new Error('權限不足，僅限管理員操作');
+        err.status = 403;
+        throw err;
+      }
+      const eventId = Number(options.json?.event_id);
+      const saleOpen = options.json?.sale_open ? 1 : 0;
+      const evt = db.events.find((e) => e.id === eventId);
+      if (!evt) {
+        const err = new Error('找不到該活動場次');
+        err.status = 404;
+        throw err;
+      }
+      evt.sale_open = saleOpen;
+      saveMockDb(db);
+      return { ok: true, event_id: eventId, sale_open: saleOpen, node };
     }
 
     if (path === 'api/admin/upload-poster.php' && method === 'POST') {
@@ -1079,7 +1113,6 @@
         return;
       }
       if (err.status === 400) {
-        // 表單驗證或老師姓名填錯時保留彈窗，反白輸入框方便看清錯字並直接重填
         showBookingError(err.message);
         const teacherInput = $('booking-teacher-name');
         if (teacherInput && !err.message.includes('座位區域')) {
@@ -1145,10 +1178,19 @@
     grid.innerHTML = state.events
       .map((evt) => {
         const stock = Number(evt.stock);
+        const saleOpen = isSaleOpen(evt);
         const soldOut = stock <= 0;
+        const canBuy = saleOpen && !soldOut;
         const low = !soldOut && stock <= 5;
-        const badgeCls = soldOut ? 'badge badge-soldout' : low ? 'badge badge-warn' : 'badge badge-ok';
-        const badgeText = soldOut ? '已售完' : `剩餘 ${stock} 張`;
+        const badgeCls = !saleOpen
+          ? 'badge badge-warn'
+          : soldOut
+            ? 'badge badge-soldout'
+            : low
+              ? 'badge badge-warn'
+              : 'badge badge-ok';
+        const badgeText = !saleOpen ? '未開放搶票' : soldOut ? '已售完' : `剩餘 ${stock} 張`;
+        const btnText = !saleOpen ? '未開放搶票' : soldOut ? '已售完' : '立即搶票';
         const maxSelectable = Math.max(1, Math.min(Number(evt.max_per_user) || 1, stock || 1));
         const poster = resolvePoster(evt.code, evt.poster_url);
         const posterHtml = poster.url
@@ -1174,7 +1216,7 @@
               <div class="meta">票價：<strong>${escapeHtml(priceLabel)}</strong> ｜ 每人限購 ${Number(evt.max_per_user)} 張</div>
               <div style="margin-top:auto;padding-top:12px;display:flex;flex-direction:column;gap:8px;">
                 <div class="form-group" style="margin-bottom:0;">
-                  <select data-qty-for="${Number(evt.id)}" aria-label="選擇張數" ${soldOut ? 'disabled' : ''}>
+                  <select data-qty-for="${Number(evt.id)}" aria-label="選擇張數" ${!canBuy ? 'disabled' : ''}>
                     ${optionsHtml}
                   </select>
                 </div>
@@ -1182,9 +1224,9 @@
                   type="button"
                   class="btn btn-full buy-btn"
                   data-event-id="${Number(evt.id)}"
-                  ${soldOut ? 'disabled' : ''}
+                  ${!canBuy ? 'disabled' : ''}
                 >
-                  ${soldOut ? '已售完' : '立即搶票'}
+                  ${escapeHtml(btnText)}
                 </button>
               </div>
             </div>
@@ -1225,7 +1267,12 @@
 
         const eventId = Number(btn.dataset.eventId);
         const evt = state.events.find((x) => Number(x.id) === eventId);
-        if (!evt || Number(evt.stock) <= 0) {
+        if (!evt || !isSaleOpen(evt)) {
+          showFlash('此場次尚未開放搶票，請等待管理員開始搶票。', 'err');
+          await loadEventsForIndex();
+          return;
+        }
+        if (Number(evt.stock) <= 0) {
           showFlash('該場次目前已售完，請重新整理庫存。', 'err');
           await loadEventsForIndex();
           return;
@@ -1653,6 +1700,10 @@
             : `<div class="poster-sm" style="display:flex;align-items:center;justify-content:center;font-size:0.7rem;color:#737373;">無海報</div>`;
           const stock = Number(e.stock);
           const stockCls = stock <= 0 ? 'badge badge-soldout' : stock <= 5 ? 'badge badge-warn' : 'badge';
+          const open = isSaleOpen(e);
+          const saleBadge = open
+            ? '<span class="badge badge-ok">開放中</span>'
+            : '<span class="badge badge-warn">未開放搶票</span>';
           const s3Badge =
             poster.source === 's3'
               ? `<span class="badge badge-ok">${IS_MOCK ? '已上傳（本機預覽）' : '已上傳（Presigned）'}</span>`
@@ -1665,7 +1716,12 @@
               <td class="mono">${escapeHtml(e.code)}</td>
               <td>${escapeHtml(e.title)}</td>
               <td><span class="${stockCls}">${stock <= 0 ? '已售完' : `${stock} 張`}</span></td>
-              <td>${s3Badge}</td>
+              <td>${saleBadge} ${s3Badge}</td>
+              <td>
+                <button type="button" class="btn btn-sm toggle-sale-btn" data-event-id="${Number(e.id)}" data-next-open="${open ? '0' : '1'}">
+                  ${open ? '暫停搶票' : '開始搶票'}
+                </button>
+              </td>
             </tr>`;
         })
         .join('');
@@ -1687,6 +1743,30 @@
     const previewImg = $('poster-preview');
     const uploadForm = $('upload-poster-form');
     const resetBtn = $('reset-demo-btn');
+    const tbody = $('admin-events-tbody');
+
+    if (tbody) {
+      tbody.addEventListener('click', async (e) => {
+        const btn = e.target.closest('.toggle-sale-btn');
+        if (!btn) return;
+        const eventId = Number(btn.dataset.eventId);
+        const nextOpen = Number(btn.dataset.nextOpen) === 1;
+        btn.disabled = true;
+        try {
+          if (!state.csrfToken) await loadMe();
+          await apiFetch('api/admin/toggle-sale.php', {
+            method: 'POST',
+            json: { event_id: eventId, sale_open: nextOpen },
+          });
+          showFlash(nextOpen ? '已開始搶票！' : '已切換為未開放搶票。', 'ok');
+          await loadEventsForAdmin();
+        } catch (err) {
+          showFlash(err.message, 'err');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
 
     if (fileInput && previewImg) {
       fileInput.addEventListener('change', () => {
