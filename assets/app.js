@@ -9,6 +9,113 @@
    */
   const USE_MOCK = 'auto';
 
+  /**
+   * 預設活動海報設定區（依場次代碼 code 對應）
+   * - 顯示優先順序：後台 S3 上傳海報（Presigned URL） > 下方預設海報 > 純文字占位框
+   * - DEMO-UAT06 刻意設為 null，保留給現場示範時從 upload.html 上傳至私有 S3
+   * - 日後想換預設圖：把 .jpg / .png / .webp / .svg 放進 assets/posters/ 並改下方檔名即可
+   */
+  const DEFAULT_POSTERS = {
+    'DEMO-UAT06': null, // 示範場次先不放，報告當天再從後台上傳
+    'CONCERT-2026': 'assets/posters/concert-2026.svg',
+    'CLOUD-SUMMIT': 'assets/posters/cloud-summit.svg',
+    'INDIE-NIGHT': 'assets/posters/indie-night.svg',
+    'COMEDY-2027': 'assets/posters/comedy-2027.svg',
+    'ART-EXPO-2027': 'assets/posters/art-expo-2027.svg',
+  };
+
+  /**
+   * 各場次搶票彈窗的「座位區域／時段」選項（依場次代碼 code 對應）
+   */
+  const EVENT_SEAT_ZONES = {
+    'DEMO-UAT06': [
+      '前排搖滾區（第 1–2 排）',
+      '中間視野區（第 3–4 排）',
+      '後排自由區（第 5–6 排）',
+      '靠走道機動席',
+    ],
+    'CONCERT-2026': ['搖滾站席 A 區', '搖滾站席 B 區', '看台視野區', '後方一般席'],
+    'CLOUD-SUMMIT': ['主廳前排優先區', '一般座席區', '技術交流區'],
+    'INDIE-NIGHT': ['舞台前站席區', '吧台旁高腳席', '後方自由席'],
+    'COMEDY-2027': ['前排互動區', '中排標準席', '後排自由席'],
+    'ART-EXPO-2027': [
+      '上午場（10:00–13:00）',
+      '下午場（13:00–16:00）',
+      '傍晚場（16:00–18:00）',
+    ],
+  };
+  const DEFAULT_SEAT_ZONES = ['前排優先區', '中間標準區', '一般自由席'];
+
+  /**
+   * 各場次搶票彈窗的驗證題設定（依場次代碼 code 對應）
+   * - DEMO-UAT06 保留授課老師「陳鈺方」；其餘 5 場依序對應自訂驗證題
+   * - 若想讓某場次「只選座位、免答題」，將該場次設為 null（並同步修改 api/orders.php）
+   * - 注意：answers 僅供本地 Live Server 假資料模式檢查；部署到 EC2 後由 api/orders.php 強制驗證
+   *   （若不想讓同學按 F12 在前端原始碼看到答案，推上 EC2 前可將各場次 answers 改為 []，後端仍會嚴格攔截）
+   */
+  const EVENT_VERIFICATIONS = {
+    'DEMO-UAT06': {
+      label: '防黃牛驗證：請輸入「產業科技實務」授課老師姓名',
+      placeholder: '請輸入授課老師全名',
+      hint: '僅供課堂模擬防黃牛驗證使用，非私密資訊（無須輸入信用卡號、電話或身分證字號）。',
+      emptyError: '請輸入「產業科技實務」授課老師姓名後再送出搶票。',
+      wrongError: '驗證回答不正確，請重新輸入「產業科技實務」授課老師姓名',
+      orderLabel: '驗證（授課老師）',
+      numeric: false,
+      answers: ['陳鈺方'],
+    },
+    'CONCERT-2026': {
+      label: '防黃牛驗證：1+1=?',
+      placeholder: '請輸入數字答案',
+      hint: '回答驗證題即可完成確認（無須輸入私密資訊）。',
+      emptyError: '請輸入驗證題答案（1+1=?）後再送出搶票。',
+      wrongError: '答案不正確，請重新輸入 1+1 的結果',
+      orderLabel: '驗證回答',
+      numeric: true,
+      answers: ['2'],
+    },
+    'CLOUD-SUMMIT': {
+      label: '防黃牛驗證：現在上課的地點?',
+      placeholder: '請輸入教室代號（例：A101）',
+      hint: '不區分英文大小寫與前後空白（無須輸入私密資訊）。',
+      emptyError: '請輸入驗證題答案（現在上課的地點?）後再送出搶票。',
+      wrongError: '答案不正確，請重新輸入現在上課的地點',
+      orderLabel: '驗證（上課地點）',
+      numeric: false,
+      answers: ['B505'],
+    },
+    'INDIE-NIGHT': {
+      label: '防黃牛驗證：陳鈺方老師碩士指導教授是誰?',
+      placeholder: '請輸入指導教授全名',
+      hint: '僅供課堂模擬防黃牛驗證使用，無須輸入私密資訊。',
+      emptyError: '請輸入驗證題答案（陳鈺方老師碩士指導教授是誰?）後再送出搶票。',
+      wrongError: '答案不正確，請重新輸入陳鈺方老師碩士指導教授姓名',
+      orderLabel: '驗證（指導教授）',
+      numeric: false,
+      answers: ['許佳興'],
+    },
+    'COMEDY-2027': {
+      label: '防黃牛驗證：現在系主任是誰?',
+      placeholder: '請輸入系主任全名',
+      hint: '僅供課堂模擬防黃牛驗證使用，無須輸入私密資訊。',
+      emptyError: '請輸入驗證題答案（現在系主任是誰?）後再送出搶票。',
+      wrongError: '答案不正確，請重新輸入現在系主任姓名',
+      orderLabel: '驗證（系主任）',
+      numeric: false,
+      answers: ['游象甫'],
+    },
+    'ART-EXPO-2027': {
+      label: '防黃牛驗證：大學部助教叫甚麼名字?',
+      placeholder: '請輸入助教全名',
+      hint: '僅供課堂模擬防黃牛驗證使用，無須輸入私密資訊。',
+      emptyError: '請輸入驗證題答案（大學部助教叫甚麼名字?）後再送出搶票。',
+      wrongError: '答案不正確，請重新輸入大學部助教姓名',
+      orderLabel: '驗證（大學部助教）',
+      numeric: false,
+      answers: ['梁若蘭'],
+    },
+  };
+
   const IS_MOCK =
     USE_MOCK === true ||
     (USE_MOCK === 'auto' &&
@@ -16,8 +123,8 @@
         window.location.protocol === 'file:'));
 
   const PAGE = document.body.dataset.page || 'index';
-  // 從 v1 升到 v2，讓瀏覽器自動避開舊的 4 場 sessionStorage 快取，重整就會看到 6 場
-  const MOCK_STORAGE_KEY = 'flashticket_mock_state_v2';
+  // 升版至 v5，支援訂單修改／取消釋票與 ART-EXPO-2027 庫存 4，避免讀取舊版快取
+  const MOCK_STORAGE_KEY = 'flashticket_mock_state_v5';
   const ALLOWED_NEXT = ['index.html', 'orders.html', 'upload.html'];
 
   const MOCK_NODES = [
@@ -29,9 +136,9 @@
     {
       id: 1,
       code: 'DEMO-UAT06',
-      title: '[UAT-06 現場體驗] FlashTicket 實機秒殺搶票場',
+      title: '2026 產業科技實務',
       event_time: '2026-12-24 14:30',
-      venue: '台北大安校區 示範演講廳',
+      venue: '國立台北教育大學 B505',
       price: 0,
       stock: 4,
       max_per_user: 1,
@@ -93,7 +200,7 @@
       event_time: '2027-02-20 10:00',
       venue: '松山文創園區 1 號倉庫',
       price: 380,
-      stock: 28,
+      stock: 4,
       max_per_user: 4,
       is_demo: 0,
       poster_url: null,
@@ -107,6 +214,8 @@
     orders: [],
     node: null,
     meLoaded: false,
+    pendingBooking: null, // { event, qty }
+    editingOrderId: null,
   };
 
   let previewObjectUrl = null;
@@ -125,6 +234,10 @@
 
   function safeImageUrl(url) {
     if (!url || typeof url !== 'string') return '';
+    // 允許本機相對路徑 assets/posters/...（支援 file:// 直接開啟、Live Server 與 EC2 Apache）
+    if (url.startsWith('assets/') && !url.includes('..') && !/[\r\n<>"]/.test(url)) {
+      return url;
+    }
     if (IS_MOCK && (url.startsWith('blob:') || /^data:image\/(jpeg|png|webp);base64,/.test(url))) {
       return url;
     }
@@ -135,6 +248,49 @@
       }
     } catch (_) {}
     return '';
+  }
+
+  function resolvePoster(code, uploadedUrl) {
+    const uploaded = safeImageUrl(uploadedUrl);
+    if (uploaded) {
+      return { url: uploaded, source: 's3' };
+    }
+    const preset = Object.prototype.hasOwnProperty.call(DEFAULT_POSTERS, code)
+      ? DEFAULT_POSTERS[code]
+      : '';
+    const fallback = safeImageUrl(preset || '');
+    if (fallback) {
+      return { url: fallback, source: 'default' };
+    }
+    return { url: '', source: 'none' };
+  }
+
+  function getSeatZones(code) {
+    return Object.prototype.hasOwnProperty.call(EVENT_SEAT_ZONES, code)
+      ? EVENT_SEAT_ZONES[code]
+      : DEFAULT_SEAT_ZONES;
+  }
+
+  function getEventMaxPerUser(eventId, eventCode) {
+    const byId = state.events.find((e) => Number(e.id) === Number(eventId));
+    if (byId && Number(byId.max_per_user) > 0) return Number(byId.max_per_user);
+    const byCode = state.events.find((e) => e.code === eventCode);
+    if (byCode && Number(byCode.max_per_user) > 0) return Number(byCode.max_per_user);
+    return 4;
+  }
+
+  function getVerificationRule(code, isDemo = 0) {
+    if (Object.prototype.hasOwnProperty.call(EVENT_VERIFICATIONS, code)) {
+      return EVENT_VERIFICATIONS[code];
+    }
+    return Number(isDemo) === 1 ? EVENT_VERIFICATIONS['DEMO-UAT06'] : null;
+  }
+
+  function normalizeAnswer(val) {
+    return String(val || '')
+      .replace(/[\uFF01-\uFF5E]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+      .replace(/[\s\u3000]+/g, '')
+      .toLowerCase();
   }
 
   function getSafeNextPage() {
@@ -149,8 +305,28 @@
     el.className = `flash ${type === 'err' ? 'flash-err' : type === 'ok' ? 'flash-ok' : ''}`.trim();
     el.classList.remove('hidden');
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => el.classList.add('hidden'), 6000);
+    flashTimer = setTimeout(() => el.classList.add('hidden'), 6500);
   }
+
+  // 若預設海報檔尚未放進 assets/posters/ 或載入失敗，自動退回文字占位框，不出現破圖
+  document.addEventListener(
+    'error',
+    (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement) || !img.dataset.fallbackCode) return;
+      const box = document.createElement('div');
+      const isSmall = img.classList.contains('poster-sm');
+      box.className = isSmall ? 'poster-sm' : 'poster';
+      if (isSmall) {
+        box.style.cssText = 'display:flex;align-items:center;justify-content:center;font-size:0.7rem;color:#737373;';
+        box.textContent = '無海報';
+      } else {
+        box.textContent = img.dataset.fallbackCode;
+      }
+      img.replaceWith(box);
+    },
+    true
+  );
 
   // ===== Mock Storage (cross-page persistence in Live Server) =====
   function createDefaultMockDb() {
@@ -273,11 +449,39 @@
       }
       const eventId = Number(options.json?.event_id);
       const qty = Number(options.json?.qty || 1);
+      const seatZone = String(options.json?.seat_zone || '').trim();
+      const teacherName = String(options.json?.teacher_name || '').trim();
+
+      if (!seatZone || seatZone.length > 60) {
+        const err = new Error('請選擇座位區域（1～60 字）');
+        err.status = 400;
+        throw err;
+      }
+
       const evt = db.events.find((e) => e.id === eventId);
       if (!evt) {
         const err = new Error('找不到該活動場次');
         err.status = 404;
         throw err;
+      }
+
+      const rule = getVerificationRule(evt.code, evt.is_demo);
+      let storedAnswer = '';
+      if (rule) {
+        if (!teacherName || teacherName.length > 40) {
+          const err = new Error(rule.emptyError);
+          err.status = 400;
+          throw err;
+        }
+        if (Array.isArray(rule.answers) && rule.answers.length) {
+          const allowed = rule.answers.map(normalizeAnswer);
+          if (!allowed.includes(normalizeAnswer(teacherName))) {
+            const err = new Error(rule.wrongError);
+            err.status = 400;
+            throw err;
+          }
+        }
+        storedAnswer = teacherName;
       }
       if (evt.stock < qty) {
         const err = new Error(
@@ -305,6 +509,8 @@
         event_time: evt.event_time,
         venue: evt.venue,
         poster_url: evt.poster_url,
+        seat_zone: seatZone,
+        teacher_name: storedAnswer,
         qty,
         unit_price: evt.price,
         total_amount: evt.price * qty,
@@ -314,6 +520,123 @@
       db.orders.unshift(order);
       saveMockDb(db);
       return { order, remaining_stock: evt.stock, node };
+    }
+
+    if (path === 'api/orders.php' && method === 'PATCH') {
+      if (!db.user) {
+        const err = new Error('請先登入會員');
+        err.status = 401;
+        throw err;
+      }
+      const orderId = Number(options.json?.order_id);
+      const seatZone = String(options.json?.seat_zone || '').trim();
+      const hasQty = options.json?.qty !== undefined && options.json?.qty !== null;
+      const nextQty = hasQty ? Number(options.json?.qty) : null;
+
+      if (!orderId || orderId <= 0) {
+        const err = new Error('無效的訂單編號');
+        err.status = 400;
+        throw err;
+      }
+      if (!seatZone || seatZone.length > 60) {
+        const err = new Error('請選擇座位區域（1～60 字）');
+        err.status = 400;
+        throw err;
+      }
+      if (hasQty && (!Number.isInteger(nextQty) || nextQty < 1 || nextQty > 4)) {
+        const err = new Error('購買張數須為 1～4 張');
+        err.status = 400;
+        throw err;
+      }
+
+      const ord = db.orders.find((o) => o.id === orderId && o.user_id === db.user.id);
+      if (!ord) {
+        const err = new Error('找不到該筆訂單');
+        err.status = 404;
+        throw err;
+      }
+      if (ord.status !== 'CONFIRMED') {
+        const err = new Error('已取消的訂單無法修改');
+        err.status = 409;
+        throw err;
+      }
+
+      const evt = db.events.find((e) => e.id === ord.event_id);
+      const targetQty = hasQty ? nextQty : Number(ord.qty);
+      const diff = targetQty - Number(ord.qty);
+
+      if (diff !== 0 && evt) {
+        if (diff > 0) {
+          if (evt.stock < diff) {
+            const err = new Error(
+              evt.stock === 0 ? '手慢了！該場次已售完，無法增加張數' : `庫存不足，僅剩 ${evt.stock} 張可加購`
+            );
+            err.status = 409;
+            throw err;
+          }
+          const boughtOther = db.orders
+            .filter((o) => o.user_id === db.user.id && o.event_id === evt.id && o.id !== ord.id && o.status === 'CONFIRMED')
+            .reduce((acc, o) => acc + Number(o.qty), 0);
+          if (boughtOther + targetQty > evt.max_per_user) {
+            const err = new Error(`本場次每位會員最多限購 ${evt.max_per_user} 張`);
+            err.status = 409;
+            throw err;
+          }
+          evt.stock -= diff;
+        } else {
+          evt.stock += Math.abs(diff);
+        }
+      }
+
+      ord.seat_zone = seatZone;
+      ord.qty = targetQty;
+      ord.total_amount = Number(ord.unit_price) * targetQty;
+      saveMockDb(db);
+      return {
+        ok: true,
+        order: { ...ord },
+        remaining_stock: evt ? evt.stock : 0,
+        node,
+      };
+    }
+
+    if (path === 'api/orders.php' && method === 'DELETE') {
+      if (!db.user) {
+        const err = new Error('請先登入會員');
+        err.status = 401;
+        throw err;
+      }
+      const orderId = Number(options.json?.order_id);
+      if (!orderId || orderId <= 0) {
+        const err = new Error('無效的訂單編號');
+        err.status = 400;
+        throw err;
+      }
+      const ord = db.orders.find((o) => o.id === orderId && o.user_id === db.user.id);
+      if (!ord) {
+        const err = new Error('找不到該筆訂單');
+        err.status = 404;
+        throw err;
+      }
+      if (ord.status !== 'CONFIRMED') {
+        const err = new Error('此訂單已經取消過了');
+        err.status = 409;
+        throw err;
+      }
+
+      ord.status = 'CANCELLED';
+      const evt = db.events.find((e) => e.id === ord.event_id);
+      if (evt) {
+        evt.stock += Number(ord.qty);
+      }
+      saveMockDb(db);
+      return {
+        ok: true,
+        order: { ...ord },
+        released_qty: Number(ord.qty),
+        remaining_stock: evt ? evt.stock : 0,
+        node,
+      };
     }
 
     if (path === 'api/admin/upload-poster.php' && method === 'POST') {
@@ -489,7 +812,6 @@
     }
   }
 
-  // 只綁定一次全域事件，避免 renderNavbar 重繪時重複註冊
   document.addEventListener('click', (e) => {
     const nav = $('navbar');
     if (nav && nav.classList.contains('is-open') && !nav.contains(e.target)) {
@@ -497,7 +819,10 @@
     }
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeNavMenu();
+    if (e.key === 'Escape') {
+      closeNavMenu();
+      closeBookingModal();
+    }
   });
   window.addEventListener('resize', () => {
     if (window.innerWidth > 600) closeNavMenu();
@@ -564,6 +889,217 @@
     });
   }
 
+  // ===== Booking Modal (dynamic DOM, zero changes required to index.html) =====
+  function ensureBookingModal() {
+    let modal = $('booking-modal');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'booking-modal';
+    modal.className = 'modal hidden';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'booking-modal-title');
+    modal.innerHTML = `
+      <div class="modal-backdrop" id="booking-modal-backdrop"></div>
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="booking-modal-title">確認搶票資訊</h3>
+          <button type="button" class="modal-close" id="booking-modal-close" aria-label="關閉">&times;</button>
+        </div>
+
+        <div id="booking-summary" class="booking-summary"></div>
+        <div id="booking-error" class="modal-error hidden" role="alert"></div>
+
+        <form id="booking-form" novalidate>
+          <div class="form-group">
+            <label for="booking-seat-zone">選擇座位區域／時段</label>
+            <select id="booking-seat-zone" required></select>
+          </div>
+          <div class="form-group" id="booking-verification-group">
+            <label for="booking-teacher-name" id="booking-teacher-label">防黃牛驗證</label>
+            <input
+              type="text"
+              id="booking-teacher-name"
+              maxlength="40"
+              required
+              autocomplete="off"
+              placeholder="請輸入驗證回答"
+            />
+            <p class="field-hint" id="booking-teacher-hint">僅供課堂模擬防機器人驗證使用，無須輸入私密資訊。</p>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-teal" id="booking-cancel-btn">取消</button>
+            <button type="submit" class="btn" id="booking-submit-btn">確認送出搶票</button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    $('booking-modal-backdrop').addEventListener('click', closeBookingModal);
+    $('booking-modal-close').addEventListener('click', closeBookingModal);
+    $('booking-cancel-btn').addEventListener('click', closeBookingModal);
+    $('booking-form').addEventListener('submit', handleBookingSubmit);
+    $('booking-teacher-name').addEventListener('input', () => showBookingError(''));
+    return modal;
+  }
+
+  function showBookingError(msg) {
+    const errEl = $('booking-error');
+    if (!errEl) return;
+    if (!msg) {
+      errEl.textContent = '';
+      errEl.classList.add('hidden');
+      return;
+    }
+    errEl.textContent = msg;
+    errEl.classList.remove('hidden');
+  }
+
+  function openBookingModal(evt, qty) {
+    const modal = ensureBookingModal();
+    state.pendingBooking = { event: evt, qty };
+
+    const total = Number(evt.price) * Number(qty);
+    const totalLabel = total === 0 ? '免費體驗' : `NT$ ${total.toLocaleString('zh-TW')}`;
+    const summary = $('booking-summary');
+    if (summary) {
+      summary.innerHTML = `
+        <div class="booking-summary-title">${escapeHtml(evt.title)}</div>
+        <div class="booking-summary-row">時間：${escapeHtml(evt.event_time)}</div>
+        <div class="booking-summary-row">地點：${escapeHtml(evt.venue)}</div>
+        <div class="booking-summary-total">
+          <span>選擇張數：<strong>${Number(qty)} 張</strong></span>
+          <strong>${escapeHtml(totalLabel)}</strong>
+        </div>
+      `;
+    }
+
+    const zoneSelect = $('booking-seat-zone');
+    if (zoneSelect) {
+      const zones = getSeatZones(evt.code);
+      zoneSelect.innerHTML = zones
+        .map((z) => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`)
+        .join('');
+    }
+
+    const rule = getVerificationRule(evt.code, evt.is_demo);
+    const verifyGroup = $('booking-verification-group');
+    const teacherLabel = $('booking-teacher-label');
+    const teacherHint = $('booking-teacher-hint');
+    const teacherInput = $('booking-teacher-name');
+
+    if (verifyGroup) verifyGroup.classList.toggle('hidden', !rule);
+    if (teacherInput) {
+      teacherInput.value = '';
+      teacherInput.required = Boolean(rule);
+      if (rule) {
+        teacherInput.placeholder = rule.placeholder || '請輸入答案';
+        teacherInput.setAttribute('inputmode', rule.numeric ? 'numeric' : 'text');
+      }
+    }
+    if (rule && teacherLabel) teacherLabel.textContent = rule.label;
+    if (rule && teacherHint) teacherHint.textContent = rule.hint;
+    showBookingError('');
+
+    const submitBtn = $('booking-submit-btn');
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '確認送出搶票';
+    }
+
+    modal.classList.remove('hidden');
+    document.body.classList.add('modal-open');
+    setTimeout(() => {
+      if (rule && teacherInput) teacherInput.focus();
+      else if (zoneSelect) zoneSelect.focus();
+    }, 30);
+  }
+
+  function closeBookingModal() {
+    const modal = $('booking-modal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    document.body.classList.remove('modal-open');
+    state.pendingBooking = null;
+    showBookingError('');
+  }
+
+  async function handleBookingSubmit(e) {
+    e.preventDefault();
+    const pending = state.pendingBooking;
+    if (!pending) return;
+
+    const seatZone = ($('booking-seat-zone')?.value || '').trim();
+    const teacherName = ($('booking-teacher-name')?.value || '').trim();
+
+    if (!seatZone) {
+      showBookingError('請選擇座位區域／時段。');
+      $('booking-seat-zone')?.focus();
+      return;
+    }
+    const rule = getVerificationRule(pending.event.code, pending.event.is_demo);
+    if (rule && !teacherName) {
+      showBookingError(rule.emptyError);
+      $('booking-teacher-name')?.focus();
+      return;
+    }
+
+    const submitBtn = $('booking-submit-btn');
+    const cancelBtn = $('booking-cancel-btn');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '搶票送出中...';
+    }
+    if (cancelBtn) cancelBtn.disabled = true;
+    showBookingError('');
+
+    try {
+      if (!state.csrfToken) await loadMe();
+      const data = await apiFetch('api/orders.php', {
+        method: 'POST',
+        json: {
+          event_id: Number(pending.event.id),
+          qty: Number(pending.qty),
+          seat_zone: seatZone,
+          teacher_name: rule ? teacherName : '',
+        },
+      });
+      closeBookingModal();
+      showFlash(
+        `搶票成功！訂單編號 ${data.order.order_no}｜區域：${data.order.seat_zone}｜剩餘 ${data.remaining_stock} 張。可至「我的訂單」查看。`,
+        'ok'
+      );
+      await loadEventsForIndex();
+    } catch (err) {
+      if (err.status === 401) {
+        closeBookingModal();
+        window.location.href = 'login.html?next=index.html';
+        return;
+      }
+      if (err.status === 400) {
+        // 表單驗證或老師姓名填錯時保留彈窗，反白輸入框方便看清錯字並直接重填
+        showBookingError(err.message);
+        const teacherInput = $('booking-teacher-name');
+        if (teacherInput && !err.message.includes('座位區域')) {
+          teacherInput.focus();
+          teacherInput.select();
+        }
+      } else {
+        closeBookingModal();
+        showFlash(err.message, 'err');
+        await loadEventsForIndex();
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '確認送出搶票';
+      }
+      if (cancelBtn) cancelBtn.disabled = false;
+    }
+  }
+
   // ===== Shared Data Loaders =====
   async function loadMe() {
     try {
@@ -586,6 +1122,7 @@
       state.user = null;
       state.orders = [];
       state.csrfToken = '';
+      closeBookingModal();
       await loadMe();
       if (PAGE === 'orders') renderOrdersView();
       if (PAGE === 'upload') renderUploadAccess();
@@ -613,9 +1150,9 @@
         const badgeCls = soldOut ? 'badge badge-soldout' : low ? 'badge badge-warn' : 'badge badge-ok';
         const badgeText = soldOut ? '已售完' : `剩餘 ${stock} 張`;
         const maxSelectable = Math.max(1, Math.min(Number(evt.max_per_user) || 1, stock || 1));
-        const posterHref = safeImageUrl(evt.poster_url);
-        const posterHtml = posterHref
-          ? `<img src="${escapeHtml(posterHref)}" alt="${escapeHtml(evt.title)}" class="poster" loading="lazy" />`
+        const poster = resolvePoster(evt.code, evt.poster_url);
+        const posterHtml = poster.url
+          ? `<img src="${escapeHtml(poster.url)}" alt="${escapeHtml(evt.title)}" class="poster" loading="lazy" data-fallback-code="${escapeHtml(evt.code || 'EVENT')}" />`
           : `<div class="poster">${escapeHtml(evt.code || 'EVENT')}</div>`;
         const priceLabel = Number(evt.price) === 0 ? '免費體驗' : `NT$ ${Number(evt.price).toLocaleString('zh-TW')}`;
         const demoBadge = evt.is_demo ? '<span class="badge">UAT-06 現場 Demo</span>' : '';
@@ -687,33 +1224,16 @@
         }
 
         const eventId = Number(btn.dataset.eventId);
+        const evt = state.events.find((x) => Number(x.id) === eventId);
+        if (!evt || Number(evt.stock) <= 0) {
+          showFlash('該場次目前已售完，請重新整理庫存。', 'err');
+          await loadEventsForIndex();
+          return;
+        }
+
         const select = grid.querySelector(`[data-qty-for="${eventId}"]`);
         const qty = Number(select ? select.value : 1);
-        const origText = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = '搶票中...';
-
-        try {
-          const data = await apiFetch('api/orders.php', {
-            method: 'POST',
-            json: { event_id: eventId, qty },
-          });
-          showFlash(
-            `搶票成功！訂單編號 ${data.order.order_no}（剩餘 ${data.remaining_stock} 張）。可至「我的訂單」查看。`,
-            'ok'
-          );
-          await loadEventsForIndex();
-        } catch (err) {
-          if (err.status === 401) {
-            window.location.href = 'login.html?next=index.html';
-            return;
-          }
-          showFlash(err.message, 'err');
-          await loadEventsForIndex();
-        } finally {
-          btn.disabled = false;
-          btn.textContent = origText;
-        }
+        openBookingModal(evt, qty);
       });
     }
 
@@ -838,14 +1358,30 @@
 
     const rowsHtml = state.orders
       .map((o) => {
-        const posterHref = safeImageUrl(o.poster_url);
-        const thumb = posterHref
-          ? `<img src="${escapeHtml(posterHref)}" alt="${escapeHtml(o.title)}" class="poster-sm" />`
+        const poster = resolvePoster(o.event_code, o.poster_url);
+        const thumb = poster.url
+          ? `<img src="${escapeHtml(poster.url)}" alt="${escapeHtml(o.title)}" class="poster-sm" data-fallback-code="${escapeHtml(o.event_code || 'TICKET')}" />`
           : `<div class="poster-sm" style="display:flex;align-items:center;justify-content:center;font-size:0.7rem;color:#737373;">無海報</div>`;
         const amountLabel =
           Number(o.total_amount) === 0
             ? '免費'
             : `NT$ ${Number(o.total_amount).toLocaleString('zh-TW')}`;
+        const seatText = o.seat_zone ? escapeHtml(o.seat_zone) : '一般自由席';
+        const rule = getVerificationRule(o.event_code, o.event_code === 'DEMO-UAT06' ? 1 : 0);
+        const answerLabel = rule && rule.orderLabel ? rule.orderLabel : '驗證回答';
+        const teacherHtml = o.teacher_name
+          ? `<div class="meta">${escapeHtml(answerLabel)}：${escapeHtml(o.teacher_name)}</div>`
+          : '';
+        const isConfirmed = o.status === 'CONFIRMED';
+        const statusBadge = isConfirmed
+          ? `<span class="badge badge-ok">${escapeHtml(o.status)}</span>`
+          : `<span class="badge badge-soldout">已取消（已釋票）</span>`;
+        const actionsHtml = isConfirmed
+          ? `<div style="display:flex;flex-direction:column;gap:6px;min-width:104px;">
+               <button type="button" class="btn btn-sm edit-order-btn" data-order-id="${Number(o.id)}">修改購票</button>
+               <button type="button" class="btn btn-teal btn-sm cancel-order-btn" data-order-id="${Number(o.id)}">取消釋票</button>
+             </div>`
+          : `<span class="meta">票券已釋出</span>`;
         return `
           <tr>
             <td>${thumb}</td>
@@ -854,10 +1390,15 @@
               <strong>${escapeHtml(o.title)}</strong>
               <div class="meta">${escapeHtml(o.event_time)} ｜ ${escapeHtml(o.venue)}</div>
             </td>
+            <td>
+              <div><strong>${seatText}</strong></div>
+              ${teacherHtml}
+            </td>
             <td>${Number(o.qty)} 張</td>
             <td>${escapeHtml(amountLabel)}</td>
-            <td><span class="badge badge-ok">${escapeHtml(o.status)}</span></td>
+            <td>${statusBadge}</td>
             <td class="meta mono">${escapeHtml(o.created_at)}</td>
+            <td>${actionsHtml}</td>
           </tr>`;
       })
       .join('');
@@ -870,10 +1411,12 @@
               <th>海報</th>
               <th>訂單編號</th>
               <th>場次 / 時間 / 地點</th>
+              <th>座位區域 / 驗證回答</th>
               <th>張數</th>
               <th>金額</th>
               <th>狀態</th>
               <th>下單時間</th>
+              <th>操作</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -901,10 +1444,183 @@
     }
   }
 
+  function ensureEditOrderModal() {
+    let modal = $('edit-order-modal');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'edit-order-modal';
+    modal.className = 'modal hidden';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.innerHTML = `
+      <div class="modal-backdrop" id="edit-order-backdrop"></div>
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>修改購票資訊</h3>
+          <button type="button" class="modal-close" id="edit-order-close" aria-label="關閉">&times;</button>
+        </div>
+        <div id="edit-order-summary" class="booking-summary"></div>
+        <div id="edit-order-error" class="modal-error hidden" role="alert"></div>
+        <form id="edit-order-form">
+          <div class="form-group">
+            <label for="edit-order-zone">更換座位區域／時段</label>
+            <select id="edit-order-zone" required></select>
+          </div>
+          <div class="form-group">
+            <label for="edit-order-qty">調整購買張數</label>
+            <select id="edit-order-qty" required></select>
+            <p class="field-hint">減少張數會立即釋出庫存給其他同學搶票；增加張數會從剩餘庫存扣除。</p>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-teal" id="edit-order-cancel">取消</button>
+            <button type="submit" class="btn" id="edit-order-submit">儲存變更</button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const closeModal = () => {
+      modal.classList.add('hidden');
+      document.body.classList.remove('modal-open');
+      state.editingOrderId = null;
+    };
+    $('edit-order-backdrop').addEventListener('click', closeModal);
+    $('edit-order-close').addEventListener('click', closeModal);
+    $('edit-order-cancel').addEventListener('click', closeModal);
+
+    $('edit-order-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const orderId = Number(state.editingOrderId);
+      if (!orderId) return;
+      const seatZone = ($('edit-order-zone')?.value || '').trim();
+      const qty = Number($('edit-order-qty')?.value || 1);
+      const errEl = $('edit-order-error');
+      const submitBtn = $('edit-order-submit');
+      submitBtn.disabled = true;
+      submitBtn.textContent = '儲存中...';
+      if (errEl) errEl.classList.add('hidden');
+
+      try {
+        if (!state.csrfToken) await loadMe();
+        const data = await apiFetch('api/orders.php', {
+          method: 'PATCH',
+          json: { order_id: orderId, seat_zone: seatZone, qty },
+        });
+        closeModal();
+        showFlash(
+          `已更新訂單 ${data.order.order_no}（區域：${data.order.seat_zone}｜${data.order.qty} 張；場次剩餘 ${data.remaining_stock} 張）。`,
+          'ok'
+        );
+        await loadOrders();
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err.message;
+          errEl.classList.remove('hidden');
+        } else {
+          showFlash(err.message, 'err');
+        }
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '儲存變更';
+      }
+    });
+
+    return modal;
+  }
+
+  function openEditOrderModal(order) {
+    const modal = ensureEditOrderModal();
+    state.editingOrderId = Number(order.id);
+    const maxPerUser = getEventMaxPerUser(order.event_id, order.event_code);
+    const summary = $('edit-order-summary');
+    if (summary) {
+      summary.innerHTML = `
+        <div class="booking-summary-title">${escapeHtml(order.title)}</div>
+        <div class="booking-summary-row">訂單編號：<span class="mono">${escapeHtml(order.order_no)}</span></div>
+        <div class="booking-summary-row">目前張數：<strong>${Number(order.qty)} 張</strong></div>
+      `;
+    }
+    const zoneSel = $('edit-order-zone');
+    const zones = getSeatZones(order.event_code);
+    const zoneList = order.seat_zone && !zones.includes(order.seat_zone)
+      ? [order.seat_zone, ...zones]
+      : zones;
+    if (zoneSel) {
+      zoneSel.innerHTML = zoneList
+        .map((z) => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`)
+        .join('');
+      zoneSel.value = order.seat_zone || zoneList[0];
+    }
+    const qtySel = $('edit-order-qty');
+    if (qtySel) {
+      qtySel.innerHTML = Array.from({ length: maxPerUser }, (_, i) => i + 1)
+        .map((n) => `<option value="${n}">${n} 張</option>`)
+        .join('');
+      qtySel.value = String(Math.min(maxPerUser, Math.max(1, Number(order.qty) || 1)));
+    }
+    const errEl = $('edit-order-error');
+    if (errEl) errEl.classList.add('hidden');
+    modal.classList.remove('hidden');
+    document.body.classList.add('modal-open');
+  }
+
   function initOrdersPage() {
+    const area = $('orders-area');
     const refreshBtn = $('refresh-orders-btn');
-    if (refreshBtn) refreshBtn.addEventListener('click', loadOrders);
-    loadMe().then(loadOrders);
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', async () => {
+        try {
+          const ev = await apiFetch('api/events.php');
+          state.events = ev.events || [];
+        } catch (_) {}
+        await loadOrders();
+      });
+    }
+    if (area) {
+      area.addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('.edit-order-btn');
+        if (editBtn) {
+          const orderId = Number(editBtn.dataset.orderId);
+          const ord = state.orders.find((o) => Number(o.id) === orderId);
+          if (ord) openEditOrderModal(ord);
+          return;
+        }
+        const cancelBtn = e.target.closest('.cancel-order-btn');
+        if (cancelBtn) {
+          const orderId = Number(cancelBtn.dataset.orderId);
+          const ord = state.orders.find((o) => Number(o.id) === orderId);
+          if (!ord) return;
+          if (!confirm(`確定要取消訂單 ${ord.order_no}（${ord.qty} 張）並釋出庫存給其他人搶嗎？`)) return;
+          cancelBtn.disabled = true;
+          cancelBtn.textContent = '釋票中...';
+          try {
+            if (!state.csrfToken) await loadMe();
+            const data = await apiFetch('api/orders.php', {
+              method: 'DELETE',
+              json: { order_id: orderId },
+            });
+            showFlash(
+              `已取消訂單 ${data.order.order_no}，釋出 ${data.released_qty} 張（該場次目前剩餘 ${data.remaining_stock} 張）。`,
+              'ok'
+            );
+            await loadOrders();
+          } catch (err) {
+            showFlash(err.message, 'err');
+            cancelBtn.disabled = false;
+            cancelBtn.textContent = '取消釋票';
+          }
+        }
+      });
+    }
+    loadMe().then(async () => {
+      try {
+        const ev = await apiFetch('api/events.php');
+        state.events = ev.events || [];
+      } catch (_) {}
+      await loadOrders();
+    });
   }
 
   // ===== Page 4: upload.html =====
@@ -931,15 +1647,18 @@
     if (tbody) {
       tbody.innerHTML = state.events
         .map((e) => {
-          const posterHref = safeImageUrl(e.poster_url);
-          const thumb = posterHref
-            ? `<img src="${escapeHtml(posterHref)}" alt="${escapeHtml(e.title)}" class="poster-sm" />`
+          const poster = resolvePoster(e.code, e.poster_url);
+          const thumb = poster.url
+            ? `<img src="${escapeHtml(poster.url)}" alt="${escapeHtml(e.title)}" class="poster-sm" data-fallback-code="${escapeHtml(e.code || 'EVENT')}" />`
             : `<div class="poster-sm" style="display:flex;align-items:center;justify-content:center;font-size:0.7rem;color:#737373;">無海報</div>`;
           const stock = Number(e.stock);
           const stockCls = stock <= 0 ? 'badge badge-soldout' : stock <= 5 ? 'badge badge-warn' : 'badge';
-          const s3Badge = posterHref
-            ? '<span class="badge badge-ok">已上傳（Presigned）</span>'
-            : '<span class="badge badge-warn">尚未上傳</span>';
+          const s3Badge =
+            poster.source === 's3'
+              ? `<span class="badge badge-ok">${IS_MOCK ? '已上傳（本機預覽）' : '已上傳（Presigned）'}</span>`
+              : poster.source === 'default'
+                ? '<span class="badge">預設海報（可覆蓋）</span>'
+                : '<span class="badge badge-warn">尚未上傳</span>';
           return `
             <tr>
               <td>${thumb}</td>

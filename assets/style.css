@@ -274,7 +274,7 @@ div.poster {
   text-decoration: line-through;
 }
 
-/* 按鈕：主按鈕實心黑，次按鈕（註冊）白底黑框 */
+/* 按鈕：主按鈕實心黑，次按鈕（註冊/取消）白底黑框 */
 .btn {
   background: #111111;
   color: #ffffff;
@@ -436,6 +436,133 @@ div.poster {
   display: none !important;
 }
 
+/* 搶票確認彈窗：黑白極簡無陰影 */
+body.modal-open {
+  overflow: hidden;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(17, 17, 17, 0.56);
+}
+
+.modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #111111;
+  border-radius: 0;
+  padding: 24px;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.modal-head h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  letter-spacing: 0.06em;
+}
+
+.modal-close {
+  background: transparent;
+  border: 1px solid #d4d4d4;
+  color: #111111;
+  width: 32px;
+  height: 32px;
+  font-size: 1.25rem;
+  line-height: 1;
+  border-radius: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.modal-close:hover {
+  border-color: #111111;
+  background: #111111;
+  color: #ffffff;
+}
+
+.booking-summary {
+  background: #fafafa;
+  border: 1px solid #e5e5e5;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+
+.booking-summary-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #111111;
+  margin-bottom: 4px;
+}
+
+.booking-summary-row {
+  font-size: 0.85rem;
+  color: #525252;
+  margin-top: 2px;
+}
+
+.booking-summary-total {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #d4d4d4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  color: #111111;
+}
+
+.field-hint {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  color: #737373;
+  line-height: 1.45;
+}
+
+.modal-error {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid #111111;
+  border-left: 4px solid #111111;
+  background: #f5f5f5;
+  color: #111111;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+  margin-top: 20px;
+}
+
 /* 訂單與 S3 狀態表格：極簡橫線 */
 .table-wrap {
   width: 100%;
@@ -448,7 +575,7 @@ div.poster {
 table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 620px;
+  min-width: 740px;
 }
 
 th, td {
@@ -578,5 +705,11 @@ footer {
   }
   .card-body {
     padding: 18px;
+  }
+  .modal-card {
+    padding: 18px;
+  }
+  .modal-actions {
+    grid-template-columns: 1fr;
   }
 }

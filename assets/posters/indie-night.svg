@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <clipPath id="in-clip"><rect x="20" y="20" width="760" height="560"/></clipPath>
+  </defs>
+  <rect width="800" height="600" fill="#f9f9f7"/>
+  <g clip-path="url(#in-clip)">
+    <line x1="20" y1="305" x2="290" y2="305" stroke="#b9b9b4" stroke-width="1"/>
+    <line x1="112" y1="248" x2="112" y2="365" stroke="#b9b9b4" stroke-width="1"/>
+    <line x1="360" y1="538" x2="780" y2="538" stroke="#c8c8c3" stroke-width="1"/>
+    <circle cx="112" cy="305" r="3.2" fill="none" stroke="#8a8a85" stroke-width="1"/>
+    <g transform="translate(590,418) rotate(26) scale(1.06)" stroke="#1d1d1b" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g stroke-width="1.6" stroke="#3a3a37">
+        <path d="M-28,-12 C-64,-52 -82,-88 -92,-130"/>
+        <path d="M-56,-50 C-74,-52 -88,-40 -90,-26 C-74,-26 -60,-36 -56,-50 Z" fill="#ededeb"/>
+        <path d="M-70,-78 C-92,-76 -104,-62 -106,-48 C-88,-50 -74,-62 -70,-78 Z" fill="#ededeb"/>
+        <path d="M-64,-68 C-56,-92 -42,-104 -28,-108 C-28,-88 -42,-74 -64,-68 Z" fill="#ededeb"/>
+        <path d="M-82,-104 C-78,-126 -64,-138 -52,-142 C-52,-124 -64,-110 -82,-104 Z" fill="#ededeb"/>
+        <path d="M-86,-106 C-108,-104 -120,-94 -122,-80 C-104,-82 -90,-92 -86,-106 Z" fill="#ededeb"/>
+        <path d="M-92,-130 C-104,-146 -102,-160 -94,-170 C-82,-158 -80,-142 -92,-130 Z" fill="#ededeb"/>
+        <path d="M40,22 C78,-12 108,-42 128,-78"/>
+        <path d="M78,-14 C96,-14 112,-2 114,12 C96,12 84,0 78,-14 Z" fill="#ededeb"/>
+        <path d="M100,-38 C122,-36 134,-24 136,-10 C118,-12 106,-24 100,-38 Z" fill="#ededeb"/>
+        <path d="M98,-36 C94,-58 100,-76 112,-86 C120,-68 114,-48 98,-36 Z" fill="#ededeb"/>
+      </g>
+      <path d="M0,-122 C28,-122 50,-102 52,-76 C54,-52 38,-36 36,-20 C34,2 62,16 66,52 C70,96 42,130 0,130 C-42,130 -70,96 -66,52 C-62,16 -34,2 -36,-20 C-38,-36 -54,-52 -52,-76 C-50,-102 -28,-122 0,-122 Z" fill="#f9f9f7" stroke-width="2.6"/>
+      <path d="M0,-113 C23,-113 41,-96 43,-74 C45,-52 30,-38 28,-20 C26,4 52,18 56,52 C60,89 36,120 0,120 C-36,120 -60,89 -56,52 C-52,18 -26,4 -28,-20 C-30,-38 -45,-52 -43,-74 C-41,-96 -23,-113 0,-113 Z" stroke-width="0.9" stroke="#777773"/>
+      <circle cx="0" cy="-22" r="24" fill="#f2f2ef" stroke-width="2"/>
+      <circle cx="0" cy="-22" r="29" stroke-width="0.9"/>
+      <path d="M-32,46 L32,46 L28,62 C12,57 -12,57 -28,62 Z" fill="#1d1d1b" stroke-width="1.6"/>
+      <line x1="-22" y1="53" x2="22" y2="53" stroke="#f9f9f7" stroke-width="1.4"/>
+      <rect x="-13" y="-272" width="26" height="196" fill="#f9f9f7" stroke-width="2.3"/>
+      <line x1="-13" y1="-252" x2="13" y2="-252" stroke-width="1"/>
+      <line x1="-13" y1="-232" x2="13" y2="-232" stroke-width="1"/>
+      <line x1="-13" y1="-214" x2="13" y2="-214" stroke-width="1"/>
+      <line x1="-13" y1="-197" x2="13" y2="-197" stroke-width="1"/>
+      <line x1="-13" y1="-181" x2="13" y2="-181" stroke-width="1"/>
+      <line x1="-13" y1="-166" x2="13" y2="-166" stroke-width="1"/>
+      <line x1="-13" y1="-152" x2="13" y2="-152" stroke-width="1"/>
+      <line x1="-13" y1="-139" x2="13" y2="-139" stroke-width="1"/>
+      <line x1="-13" y1="-127" x2="13" y2="-127" stroke-width="1"/>
+      <line x1="-13" y1="-115" x2="13" y2="-115" stroke-width="1"/>
+      <line x1="-13" y1="-104" x2="13" y2="-104" stroke-width="1"/>
+      <line x1="-13" y1="-94" x2="13" y2="-94" stroke-width="1"/>
+      <path d="M-13,-272 L-20,-326 C-8,-332 8,-332 20,-326 L13,-272 Z" fill="#f9f9f7" stroke-width="2.2"/>
+      <line x1="-17" y1="-316" x2="-27" y2="-316" stroke-width="1.6"/><circle cx="-30" cy="-316" r="3.4" fill="#f9f9f7" stroke-width="1.5"/><line x1="17" y1="-316" x2="27" y2="-316" stroke-width="1.6"/><circle cx="30" cy="-316" r="3.4" fill="#f9f9f7" stroke-width="1.5"/>
+      <line x1="-17" y1="-302" x2="-27" y2="-302" stroke-width="1.6"/><circle cx="-30" cy="-302" r="3.4" fill="#f9f9f7" stroke-width="1.5"/><line x1="17" y1="-302" x2="27" y2="-302" stroke-width="1.6"/><circle cx="30" cy="-302" r="3.4" fill="#f9f9f7" stroke-width="1.5"/>
+      <line x1="-17" y1="-288" x2="-27" y2="-288" stroke-width="1.6"/><circle cx="-30" cy="-288" r="3.4" fill="#f9f9f7" stroke-width="1.5"/><line x1="17" y1="-288" x2="27" y2="-288" stroke-width="1.6"/><circle cx="30" cy="-288" r="3.4" fill="#f9f9f7" stroke-width="1.5"/>
+      <line x1="-8.5" y1="-314" x2="-9.77" y2="53" stroke-width="0.7" stroke="#333330"/>
+      <line x1="-5.1" y1="-314" x2="-5.86" y2="53" stroke-width="0.7" stroke="#333330"/>
+      <line x1="-1.7" y1="-314" x2="-1.95" y2="53" stroke-width="0.7" stroke="#333330"/>
+      <line x1="1.7" y1="-314" x2="1.95" y2="53" stroke-width="0.7" stroke="#333330"/>
+      <line x1="5.1" y1="-314" x2="5.86" y2="53" stroke-width="0.7" stroke="#333330"/>
+      <line x1="8.5" y1="-314" x2="9.77" y2="53" stroke-width="0.7" stroke="#333330"/>
+    </g>
+    <text x="48" y="96" font-family="'Helvetica Neue', Arial, 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif" font-size="44" font-weight="800" letter-spacing="1.2" fill="#181816">冬日獨立樂團不插電之夜</text>
+    <text x="50" y="150" font-family="'Helvetica Neue', Arial, 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif" font-size="18" font-weight="500" letter-spacing="2.8" fill="#4f4f4b">WINTER INDIE BAND</text>
+    <text x="50" y="174" font-family="'Helvetica Neue', Arial, 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif" font-size="18" font-weight="500" letter-spacing="2.8" fill="#4f4f4b">UNPLUGGED NIGHT</text>
+    <text x="50" y="468" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="25" font-weight="700" letter-spacing="1" fill="#181816">2027.02.06 20:00</text>
+    <text x="50" y="504" font-family="'Helvetica Neue', Arial, 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif" font-size="22" font-weight="600" letter-spacing="1.5" fill="#2c2c2a">LEGACY TAIPEI</text>
+    <text x="50" y="534" font-family="'Helvetica Neue', Arial, 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif" font-size="19" font-weight="400" fill="#5e5e5a">華山 1914</text>
+  </g>
+  <rect x="20" y="20" width="760" height="560" fill="none" stroke="#1d1d1b" stroke-width="1.2"/>
+</svg>

@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS orders (
   order_no     VARCHAR(32)  NOT NULL UNIQUE,
   user_id      INT UNSIGNED NOT NULL,
   event_id     INT UNSIGNED NOT NULL,
+  seat_zone    VARCHAR(60)  NOT NULL DEFAULT '一般自由席',
+  teacher_name VARCHAR(40)  NOT NULL DEFAULT '',
   qty          TINYINT UNSIGNED NOT NULL,
   unit_price   INT UNSIGNED NOT NULL,
   total_amount INT UNSIGNED NOT NULL,
@@ -50,13 +52,17 @@ CREATE TABLE IF NOT EXISTS orders (
   CONSTRAINT fk_orders_event FOREIGN KEY (event_id) REFERENCES events(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 6 場種子活動（可重複執行，不覆蓋已上傳海報或現有庫存）
+-- 6 場種子活動（DEMO-UAT06 已更新為「2026 產業科技實務」）
 INSERT INTO events (code, title, event_time, venue, price, stock, max_per_user, is_demo)
 VALUES
-  ('DEMO-UAT06',    '[UAT-06 現場體驗] FlashTicket 實機秒殺搶票場', '2026-12-24 14:30', '台北大安校區 示範演講廳', 0,    4,  1, 1),
-  ('CONCERT-2026',  '年末星光電子音樂節',                           '2026-12-31 19:00', '台北南港展覽館 1 館',     2200, 0,  4, 0),
-  ('CLOUD-SUMMIT',  '2027 AWS 架構實戰年會',                        '2027-01-18 09:30', '台北國際會議中心 TICC',   1500, 50, 2, 0),
-  ('INDIE-NIGHT',   '冬日獨立樂團不插電之夜',                       '2027-02-06 20:00', 'Legacy Taipei',           980,  12, 4, 0),
-  ('COMEDY-2027',   '2027 開春脫口秀之夜',                          '2027-01-09 19:30', '華山1914 烏梅劇院',       850,  0,  2, 0),
-  ('ART-EXPO-2027', '光影建築當代藝術特展',                         '2027-02-20 10:00', '松山文創園區 1 號倉庫',   380,  28, 4, 0)
-ON DUPLICATE KEY UPDATE code = VALUES(code);
+  ('DEMO-UAT06',    '2026 產業科技實務',       '2026-12-24 14:30', '國立台北教育大學 B505',   0,    4,  1, 1),
+  ('CONCERT-2026',  '年末星光電子音樂節',     '2026-12-31 19:00', '台北南港展覽館 1 館',     2200, 0,  4, 0),
+  ('CLOUD-SUMMIT',  '2027 AWS 架構實戰年會',  '2027-01-18 09:30', '台北國際會議中心 TICC',   1500, 50, 2, 0),
+  ('INDIE-NIGHT',   '冬日獨立樂團不插電之夜', '2027-02-06 20:00', 'Legacy Taipei',           980,  12, 4, 0),
+  ('COMEDY-2027',   '2027 開春脫口秀之夜',    '2027-01-09 19:30', '華山1914 烏梅劇院',       850,  0,  2, 0),
+  ('ART-EXPO-2027', '光影建築當代藝術特展',   '2027-02-20 10:00', '松山文創園區 1 號倉庫',   380,  4, 4, 0)
+ON DUPLICATE KEY UPDATE
+  title = IF(code = 'DEMO-UAT06', VALUES(title), title),
+  event_time = IF(code = 'DEMO-UAT06', VALUES(event_time), event_time),
+  venue = IF(code = 'DEMO-UAT06', VALUES(venue), venue),
+  price = IF(code = 'DEMO-UAT06', VALUES(price), price);
