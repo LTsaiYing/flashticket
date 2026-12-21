@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FlashTicket｜我的訂單</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body data-page="orders">
+  <nav id="navbar"></nav>
+
+  <main class="container">
+    <div id="mock-hint" class="hint-box hidden"></div>
+    <div id="flash" class="flash hidden" role="status" aria-live="polite"></div>
+
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;">
+      <h2>我的訂單紀錄</h2>
+      <button type="button" class="btn-ghost" id="refresh-orders-btn" style="margin-left:0;">重新查詢</button>
+    </div>
+
+    <div id="orders-area"></div>
+  </main>
+
+  <footer id="node-footer"></footer>
+  <script src="assets/app.js"></script>
+</body>
+</html>

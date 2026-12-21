@@ -1,0 +1,9 @@
+*.ini
+*.pem
+*.key
+.env
+vendor/
+composer.phar
+.DS_Store
+Thumbs.db
+sql/local-*.sql
