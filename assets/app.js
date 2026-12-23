@@ -13,10 +13,9 @@
    * 預設活動海報設定區（依場次代碼 code 對應）
    * - 顯示優先順序：後台 S3 上傳海報（Presigned URL） > 下方預設海報 > 純文字占位框
    * - DEMO-UAT06 刻意設為 null，保留給現場示範時從 upload.html 上傳至私有 S3
-   * - 日後想換預設圖：把 .jpg / .png / .webp / .svg 放進 assets/posters/ 並改下方檔名即可
    */
   const DEFAULT_POSTERS = {
-    'DEMO-UAT06': null, // 示範場次先不放，報告當天再從後台上傳
+    'DEMO-UAT06': null,
     'CONCERT-2026': 'assets/posters/concert-2026.svg',
     'CLOUD-SUMMIT': 'assets/posters/cloud-summit.svg',
     'INDIE-NIGHT': 'assets/posters/indie-night.svg',
@@ -48,10 +47,6 @@
 
   /**
    * 各場次搶票彈窗的驗證題設定（依場次代碼 code 對應）
-   * - DEMO-UAT06 保留授課老師「陳鈺方」；其餘 5 場依序對應自訂驗證題
-   * - 若想讓某場次「只選座位、免答題」，將該場次設為 null（並同步修改 api/orders.php）
-   * - 注意：answers 僅供本地 Live Server 假資料模式檢查；部署到 EC2 後由 api/orders.php 強制驗證
-   *   （若不想讓同學按 F12 在前端原始碼看到答案，推上 EC2 前可將各場次 answers 改為 []，後端仍會嚴格攔截）
    */
   const EVENT_VERIFICATIONS = {
     'DEMO-UAT06': {
@@ -123,8 +118,7 @@
         window.location.protocol === 'file:'));
 
   const PAGE = document.body.dataset.page || 'index';
-  // 升版至 v6，支援訂單修改／取消釋票、ART-EXPO-2027 庫存 4 與搶票開關 sale_open
-  const MOCK_STORAGE_KEY = 'flashticket_mock_state_v6';
+  const MOCK_STORAGE_KEY = 'flashticket_mock_state_v7';
   const ALLOWED_NEXT = ['index.html', 'orders.html', 'upload.html'];
 
   const MOCK_NODES = [
@@ -220,7 +214,7 @@
     orders: [],
     node: null,
     meLoaded: false,
-    pendingBooking: null, // { event, qty }
+    pendingBooking: null,
     editingOrderId: null,
   };
 
@@ -240,7 +234,6 @@
 
   function safeImageUrl(url) {
     if (!url || typeof url !== 'string') return '';
-    // 允許本機相對路徑 assets/posters/...（支援 file:// 直接開啟、Live Server 與 EC2 Apache）
     if (url.startsWith('assets/') && !url.includes('..') && !/[\r\n<>"]/.test(url)) {
       return url;
     }
@@ -258,16 +251,12 @@
 
   function resolvePoster(code, uploadedUrl) {
     const uploaded = safeImageUrl(uploadedUrl);
-    if (uploaded) {
-      return { url: uploaded, source: 's3' };
-    }
+    if (uploaded) return { url: uploaded, source: 's3' };
     const preset = Object.prototype.hasOwnProperty.call(DEFAULT_POSTERS, code)
       ? DEFAULT_POSTERS[code]
       : '';
     const fallback = safeImageUrl(preset || '');
-    if (fallback) {
-      return { url: fallback, source: 'default' };
-    }
+    if (fallback) return { url: fallback, source: 'default' };
     return { url: '', source: 'none' };
   }
 
@@ -318,7 +307,6 @@
     flashTimer = setTimeout(() => el.classList.add('hidden'), 6500);
   }
 
-  // 若預設海報檔尚未放進 assets/posters/ 或載入失敗，自動退回文字占位框，不出現破圖
   document.addEventListener(
     'error',
     (e) => {
@@ -338,7 +326,7 @@
     true
   );
 
-  // ===== Mock Storage (cross-page persistence in Live Server) =====
+  // ===== Mock Storage =====
   function createDefaultMockDb() {
     return {
       user: null,
@@ -475,7 +463,7 @@
         throw err;
       }
       if (!isSaleOpen(evt)) {
-        const err = new Error('此場次尚未開放搶票，請等待管理員開始搶票');
+        const err = new Error('此場次尚未開放搶票，請等待管理員開啟');
         err.status = 409;
         throw err;
       }
@@ -818,7 +806,7 @@
         <div class="nav-links">
           <a href="index.html"${activeLinkAttr('index')}>活動場次</a>
           <a href="orders.html"${activeLinkAttr('orders')}>我的訂單</a>
-          ${isAdmin ? `<a href="upload.html"${activeLinkAttr('upload')}>海報管理</a>` : ''}
+          ${isAdmin ? `<a href="upload.html"${activeLinkAttr('upload')}>管理</a>` : ''}
         </div>
         <div class="nav-right">${rightHtml}</div>
       </div>
@@ -904,7 +892,7 @@
     }
     const loginNote =
       PAGE === 'login'
-        ? '<br>測試管理員：輸入 <code>admin@flashticket.local</code>（任意 8 碼密碼）即可開啟「海報管理」；其他 Email 皆為一般會員。'
+        ? '<br>測試管理員：輸入 <code>admin@flashticket.local</code>（任意 8 碼密碼）即可開啟「管理」；其他 Email 皆為一般會員。'
         : '';
     box.innerHTML = `
       本地預覽模式（<code>USE_MOCK = true</code>）：資料暫存於瀏覽器 <code>sessionStorage</code>，部署到 EC2 ALB 後會自動切換為 PHP + RDS + S3。
@@ -923,7 +911,7 @@
     });
   }
 
-  // ===== Booking Modal (dynamic DOM, zero changes required to index.html) =====
+  // ===== Booking Modal =====
   function ensureBookingModal() {
     let modal = $('booking-modal');
     if (modal) return modal;
@@ -1189,8 +1177,8 @@
             : low
               ? 'badge badge-warn'
               : 'badge badge-ok';
-        const badgeText = !saleOpen ? '未開放搶票' : soldOut ? '已售完' : `剩餘 ${stock} 張`;
-        const btnText = !saleOpen ? '未開放搶票' : soldOut ? '已售完' : '立即搶票';
+        const badgeText = !saleOpen ? '尚未開放搶票' : soldOut ? '已售完' : `剩餘 ${stock} 張`;
+        const btnText = !saleOpen ? '尚未開放搶票' : soldOut ? '已售完' : '立即搶票';
         const maxSelectable = Math.max(1, Math.min(Number(evt.max_per_user) || 1, stock || 1));
         const poster = resolvePoster(evt.code, evt.poster_url);
         const posterHtml = poster.url
@@ -1207,7 +1195,7 @@
             ${posterHtml}
             <div class="card-body">
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <span class="${badgeCls}">${escapeHtml(badgeText)}</span>
+                <span class="${badgeCls}" style="white-space:nowrap;">${escapeHtml(badgeText)}</span>
                 ${demoBadge}
               </div>
               <h3 style="margin-top:4px;">${escapeHtml(evt.title)}</h3>
@@ -1223,6 +1211,7 @@
                 <button
                   type="button"
                   class="btn btn-full buy-btn"
+                  style="white-space:nowrap;"
                   data-event-id="${Number(evt.id)}"
                   ${!canBuy ? 'disabled' : ''}
                 >
@@ -1268,7 +1257,7 @@
         const eventId = Number(btn.dataset.eventId);
         const evt = state.events.find((x) => Number(x.id) === eventId);
         if (!evt || !isSaleOpen(evt)) {
-          showFlash('此場次尚未開放搶票，請等待管理員開始搶票。', 'err');
+          showFlash('此場次尚未開放搶票，請等待管理員開啟。', 'err');
           await loadEventsForIndex();
           return;
         }
@@ -1425,6 +1414,7 @@
           : `<span class="badge badge-soldout">已取消（已釋票）</span>`;
         const actionsHtml = isConfirmed
           ? `<div style="display:flex;flex-direction:column;gap:6px;min-width:104px;">
+               <button type="button" class="btn btn-sm download-ticket-btn" data-order-id="${Number(o.id)}">下載票券</button>
                <button type="button" class="btn btn-sm edit-order-btn" data-order-id="${Number(o.id)}">修改購票</button>
                <button type="button" class="btn btn-teal btn-sm cancel-order-btn" data-order-id="${Number(o.id)}">取消釋票</button>
              </div>`
@@ -1469,6 +1459,88 @@
           <tbody>${rowsHtml}</tbody>
         </table>
       </div>`;
+  }
+
+  function buildTicketHtml(order) {
+    const poster = resolvePoster(order.event_code, order.poster_url);
+    const amountLabel =
+      Number(order.total_amount) === 0
+        ? '免費體驗'
+        : `NT$ ${Number(order.total_amount).toLocaleString('zh-TW')}`;
+    const seatText = order.seat_zone ? escapeHtml(order.seat_zone) : '一般自由席';
+    const rule = getVerificationRule(order.event_code, order.event_code === 'DEMO-UAT06' ? 1 : 0);
+    const answerLabel = rule && rule.orderLabel ? rule.orderLabel : '驗證回答';
+    const holderName = state.user && state.user.name ? escapeHtml(state.user.name) : '已登記會員';
+    const posterBlock = poster.url
+      ? `<img src="${escapeHtml(poster.url)}" alt="${escapeHtml(order.title)}" style="width:100%;max-height:220px;object-fit:cover;border:1px solid #111;margin-bottom:16px;" />`
+      : '';
+    const verifyRow = order.teacher_name
+      ? `<div class="row"><span>${escapeHtml(answerLabel)}</span><strong>${escapeHtml(order.teacher_name)}</strong></div>`
+      : '';
+
+    return `<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <title>電子票券｜${escapeHtml(order.order_no)}</title>
+  <style>
+    body { font-family: "Noto Sans TC", "PingFang TC", monospace, sans-serif; background: #f5f5f5; margin: 0; padding: 32px 16px; color: #111; }
+    .ticket { max-width: 680px; margin: 0 auto; background: #fff; border: 2px solid #111; padding: 28px; box-sizing: border-box; }
+    .top { display: flex; justify-content: space-between; border-bottom: 1px solid #111; padding-bottom: 12px; margin-bottom: 18px; font-size: 13px; letter-spacing: 0.08em; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .code { font-family: monospace; color: #555; margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; border-top: 1px dashed #111; border-bottom: 1px dashed #111; padding: 16px 0; margin: 16px 0; }
+    .row { display: flex; flex-direction: column; gap: 4px; }
+    .row span { font-size: 12px; color: #555; }
+    .row strong { font-size: 16px; }
+    .foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #555; }
+    .print-btn { border: 1px solid #111; background: #111; color: #fff; padding: 8px 14px; cursor: pointer; font-size: 13px; }
+    @media print { body { background: #fff; padding: 0; } .print-btn { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="ticket">
+    <div class="top">
+      <span>FLASHTICKET // E-TICKET</span>
+      <span>STATUS: ${escapeHtml(order.status || 'CONFIRMED')}</span>
+    </div>
+    ${posterBlock}
+    <h1>${escapeHtml(order.title)}</h1>
+    <div class="code">訂單編號：${escapeHtml(order.order_no)} ｜ 場次代碼：${escapeHtml(order.event_code || '')}</div>
+    <div class="grid">
+      <div class="row"><span>持票人</span><strong>${holderName}</strong></div>
+      <div class="row"><span>張數／金額</span><strong>${Number(order.qty)} 張（${escapeHtml(amountLabel)}）</strong></div>
+      <div class="row"><span>演出／活動時間</span><strong>${escapeHtml(order.event_time)}</strong></div>
+      <div class="row"><span>地點</span><strong>${escapeHtml(order.venue)}</strong></div>
+      <div class="row"><span>座位區域／時段</span><strong>${seatText}</strong></div>
+      <div class="row"><span>下單時間</span><strong>${escapeHtml(order.created_at || '')}</strong></div>
+      ${verifyRow}
+    </div>
+    <div class="foot">
+      <span>請於入場時出示本電子票券與訂單編號核對</span>
+      <button class="print-btn" onclick="window.print()">列印／另存 PDF</button>
+    </div>
+  </div>
+</body>
+</html>`;
+  }
+
+  function downloadOrderTicket(order) {
+    if (!order || order.status !== 'CONFIRMED') {
+      showFlash('僅已確認的訂單可下載電子票券。', 'err');
+      return;
+    }
+    const html = buildTicketHtml(order);
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `FlashTicket-${String(order.order_no || 'ticket')}.html`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showFlash(`已下載電子票券 ${order.order_no}（內容與訂單一致）。`, 'ok');
   }
 
   async function loadOrders() {
@@ -1627,6 +1699,13 @@
     }
     if (area) {
       area.addEventListener('click', async (e) => {
+        const dlBtn = e.target.closest('.download-ticket-btn');
+        if (dlBtn) {
+          const orderId = Number(dlBtn.dataset.orderId);
+          const ord = state.orders.find((o) => Number(o.id) === orderId);
+          if (ord) downloadOrderTicket(ord);
+          return;
+        }
         const editBtn = e.target.closest('.edit-order-btn');
         if (editBtn) {
           const orderId = Number(editBtn.dataset.orderId);
@@ -1702,24 +1781,35 @@
           const stockCls = stock <= 0 ? 'badge badge-soldout' : stock <= 5 ? 'badge badge-warn' : 'badge';
           const open = isSaleOpen(e);
           const saleBadge = open
-            ? '<span class="badge badge-ok">開放中</span>'
-            : '<span class="badge badge-warn">未開放搶票</span>';
+            ? '<span class="badge badge-ok" style="white-space:nowrap;">OPEN</span>'
+            : '<span class="badge badge-warn" style="white-space:nowrap;">CLOSE</span>';
           const s3Badge =
             poster.source === 's3'
-              ? `<span class="badge badge-ok">${IS_MOCK ? '已上傳（本機預覽）' : '已上傳（Presigned）'}</span>`
+              ? `<span class="badge badge-ok" style="white-space:nowrap;">${IS_MOCK ? '已上傳（本機預覽）' : '已上傳（Presigned）'}</span>`
               : poster.source === 'default'
-                ? '<span class="badge">預設海報（可覆蓋）</span>'
-                : '<span class="badge badge-warn">尚未上傳</span>';
+                ? '<span class="badge" style="white-space:nowrap;">預設海報（可覆蓋）</span>'
+                : '<span class="badge badge-warn" style="white-space:nowrap;">尚未上傳</span>';
           return `
             <tr>
               <td>${thumb}</td>
               <td class="mono">${escapeHtml(e.code)}</td>
               <td>${escapeHtml(e.title)}</td>
-              <td><span class="${stockCls}">${stock <= 0 ? '已售完' : `${stock} 張`}</span></td>
-              <td>${saleBadge} ${s3Badge}</td>
+              <td><span class="${stockCls}" style="white-space:nowrap;">${stock <= 0 ? '已售完' : `${stock} 張`}</span></td>
               <td>
-                <button type="button" class="btn btn-sm toggle-sale-btn" data-event-id="${Number(e.id)}" data-next-open="${open ? '0' : '1'}">
-                  ${open ? '暫停搶票' : '開始搶票'}
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  ${saleBadge}
+                  ${s3Badge}
+                </div>
+              </td>
+              <td style="white-space:nowrap;">
+                <button
+                  type="button"
+                  class="btn btn-sm toggle-sale-btn"
+                  style="white-space:nowrap;min-width:74px;"
+                  data-event-id="${Number(e.id)}"
+                  data-next-open="${open ? '0' : '1'}"
+                >
+                  ${open ? 'CLOSE' : 'OPEN'}
                 </button>
               </td>
             </tr>`;
@@ -1758,7 +1848,7 @@
             method: 'POST',
             json: { event_id: eventId, sale_open: nextOpen },
           });
-          showFlash(nextOpen ? '已開始搶票！' : '已切換為未開放搶票。', 'ok');
+          showFlash(nextOpen ? '已切換為 OPEN。' : '已切換為 CLOSE。', 'ok');
           await loadEventsForAdmin();
         } catch (err) {
           showFlash(err.message, 'err');
