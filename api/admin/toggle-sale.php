@@ -23,12 +23,15 @@ try {
         ft_json(['error' => '無效的活動場次', 'node' => ft_node()], 400);
     }
 
-    $stmt = ft_pdo()->prepare('UPDATE events SET sale_open = :open WHERE id = :id');
-    $stmt->execute([':open' => $saleOpen, ':id' => $eventId]);
-
-    if ($stmt->rowCount() === 0) {
+    $pdo = ft_pdo();
+    $chk = $pdo->prepare('SELECT id FROM events WHERE id = :id LIMIT 1');
+    $chk->execute([':id' => $eventId]);
+    if (!$chk->fetch()) {
         ft_json(['error' => '找不到該活動場次', 'node' => ft_node()], 404);
     }
+
+    $stmt = $pdo->prepare('UPDATE events SET sale_open = :open WHERE id = :id');
+    $stmt->execute([':open' => $saleOpen, ':id' => $eventId]);
 
     ft_json([
         'ok'        => true,
