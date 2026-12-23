@@ -7,7 +7,7 @@ ft_require_method('GET');
 try {
     // 公開瀏覽不開 Session，避免多人同時掃碼時搶占 Session 鎖
     $stmt = ft_pdo()->query(
-        'SELECT id, code, title, event_time, venue, price, stock, max_per_user, is_demo, poster_key
+        'SELECT id, code, title, event_time, venue, price, stock, max_per_user, is_demo, sale_open, poster_key
            FROM events
           WHERE is_active = 1
           ORDER BY is_demo DESC, id ASC'
@@ -25,6 +25,7 @@ try {
             'stock'        => (int)$r['stock'],
             'max_per_user' => (int)$r['max_per_user'],
             'is_demo'      => (int)$r['is_demo'],
+            'sale_open'    => (int)($r['sale_open'] ?? 1),
             'poster_url'   => ft_presign_poster($r['poster_key'] ?: null),
         ];
     }, $rows);
